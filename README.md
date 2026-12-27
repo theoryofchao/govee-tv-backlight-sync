@@ -16,7 +16,12 @@ camera isn't needed for apps the TV can read. No PC, cloud or account.
 | Mounting | Starts at the bottom left (seen from the front) and runs clockwise |
 | Look | "Extra vivid" colours, 75% brightness |
 
-Anything else is untested. Another strip size, direction or model needs changes in the code for now.
+## Will it work for you?
+
+- **TV:** the app isn't tied to TCL, but it only runs on Android TV or Google TV 14 or newer. TVs with another system,
+  such as Samsung's, LG's, Roku or Apple TV, can't run it. Other Android TVs are untested and may have limits of their own.
+- **Backlight:** only the H2A41. The app asks the strip how many segments it has, so other H2A41 sizes may work, but
+  that's untested. Other models, or a strip mounted in another direction, need changes in the code.
 
 ## What it can follow
 
@@ -36,40 +41,18 @@ When the picture stays black for 8 seconds, the app puts the strip back in Govee
    left and going clockwise. The strongest colour in each zone wins, instead of an average.
 4. Only the parts that changed are sent over Govee's encrypted Bluetooth protocol.
 
-## Requirements
+## Setup
 
-- Android TV or Google TV with Android 14 or newer, and Bluetooth LE.
-- An H2A41 that is switched on. The app never switches it on or off.
-- A computer with `adb` to install it, and debugging enabled on the TV.
+Follow the [setup guide](docs/setup.md). In short:
 
-## Build and install
+1. Set up the strip in Govee Home, choose Video mode, then close Govee Home.
+2. Build the app with `./build.sh` and install it on the TV with `adb`.
+3. Give it three permissions with `adb`, so it can start by itself.
+4. Open **Backlight Sync** on the TV and press **Turn on**.
 
-`build.sh` needs no Gradle. Put a JDK 17, the Android 34 platform and build-tools 34 in
-`~/.local/share/govee-tv` as `jdk/`, `plat/` and `bt/` (or set `GOVEE_TV_TOOLS`), then:
+To undo it all, uninstall the app.
 
-```sh
-./build.sh      # runs the tests, then builds out/glowsync.apk in the tools folder
-adb install -r -g ~/.local/share/govee-tv/out/glowsync.apk
-```
-
-Open **Backlight Sync** on the TV and press **Turn on**. To start by itself without asking for
-screen recording each time, the app also needs:
-
-```sh
-adb shell appops set local.glowsync PROJECT_MEDIA allow
-adb shell appops set local.glowsync SYSTEM_ALERT_WINDOW allow
-```
-
-TCL TVs also block apps from starting by themselves. Allow it for this app:
-
-```sh
-adb shell appops set local.glowsync AUTO_START allow
-```
-
-`PROJECT_MEDIA` lets the app read the screen without a prompt. `SYSTEM_ALERT_WINDOW` only lets it ask
-for that after a restart. To undo all of them, uninstall the app.
-
-### The recording icon
+## The recording icon
 
 Android shows a "screen is being recorded" icon while the app runs. **Keep it unless it really bothers
 you:** it warns you about every app, not just this one.
@@ -94,8 +77,6 @@ adb shell device_config delete privacy media_projection_indicators_enabled   # u
 
 The icon disappears at once, but Google's settings sync brings it back, sometimes within minutes. The app's
 option repeats the change every 5 minutes; from a computer you'd have to schedule it yourself.
-
-The app's log: `adb shell cat /sdcard/Android/data/local.glowsync/files/log.txt`
 
 ## Known limits
 
