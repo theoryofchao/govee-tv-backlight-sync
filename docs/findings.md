@@ -1,0 +1,84 @@
+# What we found
+
+Measured on 27 December 2026 with a TCL QM8L (Android 14) and a Govee TV Backlight 3 H2A41 (75-85").
+One TV and one strip, so treat the numbers as an example, not a promise.
+
+## Reading the screen
+
+| Source | Result |
+|---|---|
+| Google TV home screen and menus | Works |
+| Plex | Works, up to 23.9 pictures per second |
+| YouTube | Real colours in an early test over `adb`, but only about 2 pictures per second. Not retested with the app |
+| PS5 and Nintendo Switch over HDMI | Black. The TV sends HDMI straight to the panel |
+| Netflix and other protected apps | Not tested, expected to be black |
+
+- Some TCL TVs reportedly give a black picture to apps that read the screen directly. This app records through the
+  video encoder and decodes that again, which works on this TV.
+- Decoding is done in software, so the TV's own video decoder stays free for the player. No stutter was seen in Plex.
+
+## Speed
+
+| | PC over Bluetooth | TV app, 15 per second | TV app, 30 per second |
+|---|---|---|---|
+| Best measured minute (PC: best stretch) | 12.8 updates/s, then the link dropped | 14.4 updates/s | 19.4 updates/s |
+| Delay reading the picture | not measured | 0.17-0.24 s | 0.11-0.16 s |
+| Typical reply from the strip | about 0.1 s | about 0.06 s | about 0.06 s |
+
+- Updates are only sent when colours change, so calm scenes show lower numbers.
+- Bluetooth from the PC was unreliable: it often needed several tries and dropped under load. From the TV, right next
+  to the strip, a test connection held for 206 seconds without a drop.
+- One "paint" command per four segments updates the whole strip in 4 messages. Sending one colour at a time was slower.
+
+## The H2A41
+
+- It uses Govee's encrypted "V2" Bluetooth protocol, documented for the H66A0. The same handshake, colour and
+  video mode commands work on the H2A41.
+- It reports 14 segments and 100 chips. Four segments lit in different colours confirmed the order.
+- The official cloud API offers no segment control for this model, Matter treats the strip as one light, and it
+  didn't answer on Govee's local network API.
+- Video mode can be read and written back exactly. That's how the camera gets its own settings back.
+
+## Colours
+
+Averaging each zone made mixed scenes muddy. In one scene of blue sky and orange windows, the average had 46-73%
+saturation in the mixed zones. Letting the strongest hue win, then boosting it, gave 75-100% in the same zones.
+
+Black bars are only learned from clear evidence, so dark scenes, subtitles and icons don't move them.
+
+## TCL and Google TV surprises
+
+- **Auto-start is blocked by default** by a TCL permission that isn't shown in the app's settings. Without
+  `appops set local.glowsync AUTO_START allow`, the app doesn't start after a restart.
+- **The recording icon keeps coming back.** Google's settings sync overwrites the setting that hides it, once within
+  two minutes. It has to be repeated, which is why the app's option runs every 5 minutes.
+- **`adb tcpip 5555` ends when the TV restarts.** Wireless debugging stays on, but its port changes.
+- The TV closed an idle test app once to free memory. The sync runs as a foreground service, which is better protected.
+
+## Hiding the icon with Home Assistant
+
+If the Android Debug Bridge integration is already connected to the TV, it can do this without giving the app any
+access. It has the same drawback: no app's screen recording is shown any more.
+
+```yaml
+alias: "TV: keep the screen-recording icon off"
+mode: restart
+triggers:
+  - trigger: state
+    entity_id: media_player.my_android_tv   # your ADB media player
+    from: unavailable
+  - trigger: time_pattern
+    minutes: /5
+conditions:
+  - condition: not
+    conditions:
+      - condition: state
+        entity_id: media_player.my_android_tv
+        state: ["unavailable", "unknown", "off"]
+actions:
+  - action: androidtv.adb_command
+    target:
+      entity_id: media_player.my_android_tv
+    data:
+      command: device_config put privacy media_projection_indicators_enabled false default
+```

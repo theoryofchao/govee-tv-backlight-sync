@@ -4,8 +4,19 @@ An Android TV app that makes a Govee TV Backlight 3 (H2A41) follow the picture o
 The TV reads its own picture and sends the colours to the strip over Bluetooth, so the Govee
 camera isn't needed for apps the TV can read. No PC, cloud or account.
 
-**Early version.** It has been used on one TV (a TCL QM8L, Android 14) with one strip (the 75-85"
-H2A41). This is not an official Govee app.
+**Early version, tested on one setup only.** This is not an official Govee app.
+
+## Tested setup
+
+| | |
+|---|---|
+| TV | TCL QM8L (4K, Google TV, Android 14) |
+| Backlight | Govee TV Backlight 3, model **H2A41**, for 75-85" TVs, firmware 1.00.17 |
+| Strip | 14 segments the app can colour separately, 100 LED chips |
+| Mounting | Starts at the bottom left (seen from the front) and runs clockwise |
+| Look | "Extra vivid" colours, 75% brightness |
+
+Anything else is untested. Another strip size, direction or model needs changes in the code for now.
 
 ## What it can follow
 
@@ -88,10 +99,27 @@ The app's log: `adb shell cat /sdcard/Android/data/local.glowsync/files/log.txt`
 
 ## Known limits
 
-- Starting by itself after a TV restart worked on the test TV once `AUTO_START` was allowed. If it doesn't on yours, open the app and press Turn on.
-- `adb tcpip 5555` lasts until the TV restarts. Wireless debugging stays on, but its port can change.
-- The strip layout and the H2A41 model are fixed in the code. Other models, sizes and directions need a setup screen.
-- While it follows the screen, it overrides colours and scenes picked in Govee Home.
+- **HDMI inputs can't be followed.** Consoles and set-top boxes go straight to the panel, so Android never has
+  the picture. Copy-protected apps are expected to be black as well. The Govee camera takes over for both.
+- **The app overrides Govee Home** while it follows the screen. To use a scene or a fixed colour, turn the sync off first.
+- **14 zones, not one per LED.** Small details at the edge of the picture don't show up separately.
+- **There is some delay:** about 0.11-0.16 s to read the picture, plus Bluetooth.
+- **Very dark scenes:** 8 seconds of fully black picture counts as "nothing to read", and the camera takes over.
+- **After a TV restart**, `adb tcpip 5555` has to be run again. Only the icon option and `adb` itself need it.
+- **Installing needs a computer** and `adb`.
+- **Not tested yet:** a full-length film in one go, Netflix and other protected apps, and the icon option from start
+  to finish on the TV (its debugging client was only tested from a PC).
+
+What we ran into while building it, with measurements: [docs/findings.md](docs/findings.md).
+
+## Security notes
+
+- The picture is only handled in memory. It isn't saved or sent anywhere, and the log holds only speeds and events.
+- Network access is used only by the icon option, and only to reach the TV itself.
+- The two keys in `Protocol.java` ship inside Govee's own app, are the same for every device, and were already
+  public. They aren't tied to an account. They also mean that anyone in Bluetooth range can control these strips,
+  with or without this app.
+- `build.sh` signs with a throwaway key for your own TV. Don't publish APKs signed with it.
 
 ## Credits
 
