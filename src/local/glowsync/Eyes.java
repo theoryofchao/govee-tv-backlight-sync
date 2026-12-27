@@ -17,7 +17,9 @@ final class Eyes {
     final Surface surface;
     volatile byte[] latest;
     volatile int frames, delay = -1;  // delay: ms from drawn to decoded
+    volatile boolean slow;  // the TV can't keep up, and the video suffers too
     volatile String error;
+    private final Slowness slowness = new Slowness();
     private volatile boolean closed;
     private final Thread thread = new Thread(this::loop, "eyes");
 
@@ -96,6 +98,7 @@ final class Eyes {
                     latest = shrink(image);
                     image.close();
                     frames++;
+                    slow = slowness.add(System.nanoTime() / 1000000, latest);
                     long ms = System.nanoTime() / 1000000 - info.presentationTimeUs / 1000;
                     delay = ms >= 0 && ms < 10000 ? (int) ms : -1;
                 }

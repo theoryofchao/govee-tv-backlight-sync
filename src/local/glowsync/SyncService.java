@@ -9,6 +9,7 @@ import android.content.pm.ServiceInfo;
 import android.graphics.*;
 import android.hardware.display.DisplayManager;
 import android.hardware.display.VirtualDisplay;
+import android.media.AudioManager;
 import android.media.projection.*;
 import android.os.*;
 import android.util.Log;
@@ -20,6 +21,7 @@ import java.util.*;
  * Stays running while the TV is on, and picks who drives the backlight:
  *   a picture the app can read (Plex, menus)   -> the app
  *   a black one (HDMI inputs, protected apps)  -> the Govee camera, in its own video mode
+ *   one the TV copies too slowly (4K video)    -> the camera too, and reading stops until the sound does
  *   TV asleep                                  -> camera mode is left set, and nothing is read
  * It never switches the backlight on or off; that is left to you or your smart home.
  *
@@ -31,10 +33,13 @@ public final class SyncService extends Service {
     private static final int BLACK_MS = 8000;  // black this long: hand over to the camera
     private static final int LIT_MS = 4000;    // picture this long: take over again (ignores volume bars)
     private static final int ICON_MS = 300000; // Google's settings sync can bring the recording icon back any time
+    private static final int REST_MS = 10000, MAX_REST_MS = 600000;  // least time to leave slow video alone
+    private static final int QUIET_MS = 3000;  // no sound this long: the slow video has probably stopped
     static final String[] LOOKS = {"Natural", "Vivid", "Extra vivid"};
 
     static volatile boolean running;
     static volatile int brightness = 75, look = 2;
+    static volatile boolean smooth = true;  // stop reading when it slows the video down
     static volatile String status = "Off";
     private static final ArrayDeque<String> recent = new ArrayDeque<>();
     private static File file;
@@ -74,7 +79,8 @@ public final class SyncService extends Service {
     private int count = 14;
     private Lights lights = Lights.UNKNOWN;
     private long blackSince, litSince, nextTry;
-    private boolean visible;
+    private boolean visible, resting;
+    private long restFrom, restMs = REST_MS, restEnded, quietSince;
 
     @Override public IBinder onBind(Intent intent) { return null; }
 
@@ -84,6 +90,7 @@ public final class SyncService extends Service {
         SharedPreferences settings = settings(this);
         brightness = settings.getInt("brightness", 75);
         look = settings.getInt("look", 2);
+        smooth = settings.getBoolean("smooth", true);
         if (file == null) file = new File(getExternalFilesDir(null), "log.txt");
         int type = ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE;
         if (action.equals("permission") || projection != null) type |= ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION;
@@ -185,6 +192,7 @@ public final class SyncService extends Service {
             while (!stop && projection != null) {
                 try {
                     if (!power.isInteractive()) {
+                        resting = false;
                         if (eyes != null) {
                             display.setSurface(null);
                             eyes.close();
@@ -197,6 +205,25 @@ public final class SyncService extends Service {
                             camera();
                         }
                         Thread.sleep(1500);
+                        continue;
+                    }
+                    if (resting) {
+                        if (!smooth || stopped()) {
+                            resting = false;
+                            restEnded = SystemClock.elapsedRealtime();
+                            log("Reading the screen again.");
+                        } else {
+                            if (lights != Lights.CAMERA && ready()) camera();
+                            if (lights == Lights.CAMERA) status = "This video is too heavy to read: the Govee camera is in charge";
+                            Thread.sleep(500);
+                            continue;
+                        }
+                    }
+                    if (eyes != null && eyes.slow && smooth) {
+                        display.setSurface(null);  // first, so the video recovers at once
+                        eyes.close();
+                        eyes = null;
+                        rest();
                         continue;
                     }
                     if (eyes == null || eyes.error != null) {
@@ -242,6 +269,24 @@ public final class SyncService extends Service {
 
     private boolean ready() { return SystemClock.elapsedRealtime() >= nextTry; }
     private boolean black() { return blackSince != 0 && SystemClock.elapsedRealtime() - blackSince >= BLACK_MS; }
+
+    /** Leaves slow video alone. Waits longer each time if the last try was slow again soon after. */
+    private void rest() {
+        long now = SystemClock.elapsedRealtime();
+        restMs = restEnded != 0 && now - restEnded < 60000 ? Math.min(MAX_REST_MS, restMs * 2) : REST_MS;
+        restFrom = now;
+        quietSince = 0;
+        resting = true;
+        log("Reading the screen slows this video down, so reading stopped.");
+    }
+
+    /** The app can't see the screen while it rests, so it goes by the sound. */
+    private boolean stopped() {
+        long now = SystemClock.elapsedRealtime();
+        if (getSystemService(AudioManager.class).isMusicActive()) quietSince = 0;
+        else if (quietSince == 0) quietSince = now;
+        return quietSince != 0 && now - quietSince >= QUIET_MS && now - restFrom >= restMs;
+    }
 
     /** Decides whether there's a picture to follow. Slow on purpose, so fades and volume bars don't flip it. */
     private void look(byte[] rgb) {
@@ -342,7 +387,7 @@ public final class SyncService extends Service {
             long now = SystemClock.elapsedRealtime();
             byte[] rgb = eyes.latest;
             look(rgb);
-            if (!visible) break;
+            if (!visible || eyes.slow && smooth) break;
             if (now - lastPower > 1000) {
                 if (!power.isInteractive()) break;
                 lastPower = now;

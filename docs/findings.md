@@ -8,14 +8,31 @@ One TV and one strip, so treat the numbers as an example, not a promise.
 | Source | Result |
 |---|---|
 | Google TV home screen and menus | Works |
-| Plex | Works, up to 23.9 pictures per second |
-| YouTube | Real colours in an early test over `adb`, but only about 2 pictures per second. Not retested with the app |
+| Plex, 1080p | Works, up to 23.9 pictures per second |
+| YouTube, 1080p | Works, 28.2 pictures per second |
+| YouTube, 4K | Real colours, but the video itself drops to 2-3 pictures per second. See below |
 | PS5 and Nintendo Switch over HDMI | Black. The TV sends HDMI straight to the panel |
 | Netflix and other protected apps | Not tested, expected to be black |
 
 - Some TCL TVs reportedly give a black picture to apps that read the screen directly. This app records through the
   video encoder and decodes that again, which works on this TV.
 - Decoding is done in software, so the TV's own video decoder stays free for the player. No stutter was seen in Plex.
+
+## 4K video
+
+The same YouTube video, in AV1 at 30 pictures per second:
+
+| | 4K, app reading | 4K, app off | 1080p, app reading |
+|---|---|---|---|
+| Video on screen | 2-3 per second | 30 per second | 30 per second |
+| TV's copy of one picture | about 600 ms | none | about 10 ms |
+| Video codec service | about 195% of a core | about 8% | not measured |
+
+- The TV unpacks each full-size picture before shrinking it, and the video waits for that. The app already asks for only
+  640x360, so asking for less doesn't help.
+- 4K has 4 times the pixels but takes about 60 times as long, so it seems to hit a limit. 1440p is untested.
+- Reading less often doesn't solve it. Every single screenshot in 4K froze the video for about half a second.
+- TCL's `screencap` has a video-only option that didn't disturb the video, but the TV refuses it, even to `adb`.
 
 ## Speed
 

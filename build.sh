@@ -6,9 +6,10 @@ T=${GOVEE_TV_TOOLS:-$HOME/.local/share/govee-tv}
 BT=$(dirname "$(find "$T/bt" -name aapt2 | head -1)"); JAR=$(find "$T/plat" -name android.jar | head -1)
 export JAVA_HOME=$T/jdk PATH=$T/jdk/bin:$PATH
 O=$T/out; rm -rf "$O"; mkdir -p "$O"/{classes,test,dex}
-javac -d "$O/test" src/local/glowsync/{Protocol,Picture,Adb}.java test/*.java
+javac -d "$O/test" src/local/glowsync/{Protocol,Picture,Slowness,Adb}.java test/*.java
 java -cp "$O/test" local.glowsync.ProtocolTest
 java -cp "$O/test" local.glowsync.PictureTest
+java -cp "$O/test" local.glowsync.SlownessTest
 java -cp "$O/test" local.glowsync.AdbTest
 "$BT/aapt2" compile --dir res -o "$O/res.zip"
 "$BT/aapt2" link -o "$O/base.apk" -I "$JAR" --manifest AndroidManifest.xml "$O/res.zip"

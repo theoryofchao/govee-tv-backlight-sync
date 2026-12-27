@@ -13,7 +13,7 @@ public final class MainActivity extends Activity {
     private static final int[] LEVELS = {50, 75, 100};
     private final Handler handler = new Handler(Looper.getMainLooper());
     private TextView output;
-    private Button button, level, look, icon;
+    private Button button, level, look, icon, smooth;
 
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
@@ -49,6 +49,13 @@ public final class MainActivity extends Activity {
         icon.setOnClickListener(v -> {
             if (RecordingIcon.hidden(this)) RecordingIcon.show(getApplicationContext()); else warn();
         });
+        SyncService.smooth = SyncService.settings(this).getBoolean("smooth", true);
+        smooth = new Button(this);
+        smooth.setOnClickListener(v -> {
+            SyncService.smooth = !SyncService.smooth;
+            SyncService.settings(this).edit().putBoolean("smooth", SyncService.smooth).apply();
+            show();
+        });
         output = new TextView(this);
         output.setTextSize(15);
         output.setTextColor(Color.LTGRAY);
@@ -60,6 +67,7 @@ public final class MainActivity extends Activity {
             for (Button b : pair) row.addView(b, size);
             page.addView(row);
         }
+        page.addView(smooth, new LinearLayout.LayoutParams(1600, LinearLayout.LayoutParams.WRAP_CONTENT));
         page.addView(output);
         setContentView(page);
         button.requestFocus();
@@ -90,6 +98,8 @@ public final class MainActivity extends Activity {
         button.setText(SyncService.running ? "Turn off (camera takes over)" : "Turn on");
         level.setText("Brightness: " + SyncService.brightness + "%");
         look.setText("Colours: " + SyncService.LOOKS[SyncService.look]);
+        smooth.setText(SyncService.smooth ? "When 4K video slows down: camera takes over"
+                : "When 4K video slows down: keep following (video may stutter)");
         icon.setText(RecordingIcon.hidden(this) ? "Recording icon: hidden by this app" : "Recording icon: not changed by this app");
         output.setText("Now: " + SyncService.status + "\n\n" + SyncService.text());
     }

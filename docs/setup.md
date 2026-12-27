@@ -94,6 +94,7 @@ or with your smart home.
 | "Waiting for permission to read the screen" | Repeat step 5, or accept the question on the TV and choose the whole screen |
 | Colours on the wrong side | The strip runs the other way or starts in another corner. That needs a code change for now |
 | "The Govee camera is in charge" in a streaming app | The app probably blocks screen reading. Nothing can be done from here |
+| "This video is too heavy to read" | The camera is in charge so 4K stays smooth. Choose a lower quality, or change **When 4K video slows down** in the app |
 | Doesn't start after a restart | Repeat the `appops` commands |
 | Govee Home changes don't stick | Press **Turn off** in Backlight Sync first |
 
