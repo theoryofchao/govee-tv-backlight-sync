@@ -1,0 +1,77 @@
+# Govee TV Backlight Sync
+
+An Android TV app that makes a Govee TV Backlight 3 (H2A41) follow the picture on the screen.
+The TV reads its own picture and sends the colours to the strip over Bluetooth, so the Govee
+camera isn't needed for apps the TV can read. No PC, cloud, account or internet permission.
+
+**Early version.** It has been used on one TV (a TCL QM8L, Android 14) with one strip (the 75-85"
+H2A41). This is not an official Govee app.
+
+## What it can follow
+
+| On the TV | Who drives the backlight |
+|---|---|
+| Home screen, menus, Plex | This app |
+| HDMI inputs (consoles, set-top boxes) | The Govee camera: Android doesn't get that picture |
+| Copy-protected apps such as Netflix | Expected to be the Govee camera too (not tested) |
+
+When the picture stays black for 8 seconds, the app puts the strip back in Govee's own video mode.
+
+## How it works
+
+1. The screen is mirrored into a small video, decoded in memory and shrunk to 64x36 pixels.
+2. Black bars are found from bright scenes and kept through dark ones.
+3. The edge of the picture is split into 14 zones, one per strip segment, starting at the bottom
+   left and going clockwise. The strongest colour in each zone wins, instead of an average.
+4. Only the parts that changed are sent over Govee's encrypted Bluetooth protocol.
+
+## Requirements
+
+- Android TV or Google TV with Android 14 or newer, and Bluetooth LE.
+- An H2A41 that is switched on. The app never switches it on or off.
+- A computer with `adb` to install it, and debugging enabled on the TV.
+
+## Build and install
+
+`build.sh` needs no Gradle. Put a JDK 17, the Android 34 platform and build-tools 34 in
+`~/.local/share/govee-tv` as `jdk/`, `plat/` and `bt/` (or set `GOVEE_TV_TOOLS`), then:
+
+```sh
+./build.sh      # runs the tests, then builds out/glowsync.apk in the tools folder
+adb install -r -g ~/.local/share/govee-tv/out/glowsync.apk
+```
+
+Open **Backlight Sync** on the TV and press **Turn on**. To start by itself without asking for
+screen recording each time, the app also needs:
+
+```sh
+adb shell appops set local.glowsync PROJECT_MEDIA allow
+adb shell appops set local.glowsync SYSTEM_ALERT_WINDOW allow
+```
+
+The first lets the app read the screen without a prompt. The second only lets it ask for that
+after a restart. To undo both, uninstall the app.
+
+Android shows a "screen is being recorded" icon while the app runs. That warning covers every app,
+so think twice before turning it off:
+
+```sh
+adb shell device_config put privacy media_projection_indicators_enabled false default
+adb shell device_config delete privacy media_projection_indicators_enabled   # undo
+```
+
+The app's log: `adb shell cat /sdcard/Android/data/local.glowsync/files/log.txt`
+
+## Known limits
+
+- Starting by itself after a TV restart is not confirmed yet. If it doesn't, open the app and press Turn on.
+- The strip layout and the H2A41 model are fixed in the code. Other models, sizes and directions need a setup screen.
+- While it follows the screen, it overrides colours and scenes picked in Govee Home.
+
+## Credits
+
+The Bluetooth protocol was worked out by others. This app is a new implementation based on the notes in
+[Fredde87/ha-govee-led-ble](https://github.com/Fredde87/ha-govee-led-ble) and
+[teh-hippo/ha-govee-led-ble](https://github.com/teh-hippo/ha-govee-led-ble) (MIT).
+
+MIT licensed. Govee is a trademark of its owner, which has no part in this project.
