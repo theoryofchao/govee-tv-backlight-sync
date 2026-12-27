@@ -10,7 +10,8 @@ One TV and one strip, so treat the numbers as an example, not a promise.
 | Google TV home screen and menus | Works |
 | Plex, 1080p | Works, up to 23.9 pictures per second |
 | YouTube, 1080p | Works, 28.2 pictures per second |
-| YouTube, 4K | Real colours, but the video itself drops to 2-3 pictures per second. See below |
+| YouTube, 1440p | Too slow: the video itself drops to about 5 pictures per second. See below |
+| YouTube, 4K | Too slow: the video itself drops to 2-3 pictures per second. See below |
 | PS5 and Nintendo Switch over HDMI | Black. The TV sends HDMI straight to the panel |
 | Netflix and other protected apps | Not tested, expected to be black |
 
@@ -18,19 +19,24 @@ One TV and one strip, so treat the numbers as an example, not a promise.
   video encoder and decodes that again, which works on this TV.
 - Decoding is done in software, so the TV's own video decoder stays free for the player. No stutter was seen in Plex.
 
-## 4K video
+## 1440p and 4K video
 
 The same YouTube video, in AV1 at 30 pictures per second:
 
-| | 4K, app reading | 4K, app off | 1080p, app reading |
-|---|---|---|---|
-| Video on screen | 2-3 per second | 30 per second | 30 per second |
-| TV's copy of one picture | about 600 ms | none | about 10 ms |
-| Video codec service | about 195% of a core | about 8% | not measured |
+| | Video on screen | TV's copy of one picture |
+|---|---|---|
+| 4K, app reading | 2-3 per second | about 600 ms |
+| 1440p, app reading | about 5 per second | about 290 ms |
+| 1080p, app reading | 30 per second | about 10 ms |
+| 4K or 1440p, camera in charge | 30 per second | none |
+
+In 4K, the TV's video codec service used about 195% of a processor core while the app was reading, and about 8% when not.
 
 - The TV unpacks each full-size picture before shrinking it, and the video waits for that. The app already asks for only
   640x360, so asking for less doesn't help.
-- 4K has 4 times the pixels but takes about 60 times as long, so it seems to hit a limit. 1440p is untested.
+- The TV's log shows why: 1080p pictures arrive uncompressed and are copied by hardware. The 1440p and 4K ones are stored
+  compressed, and the TV copies those in software.
+- The app's switch to the camera worked in both: it stopped reading 3-9 seconds after it started.
 - Reading less often doesn't solve it. Every single screenshot in 4K froze the video for about half a second.
 - TCL's `screencap` has a video-only option that didn't disturb the video, but the TV refuses it, even to `adb`.
 

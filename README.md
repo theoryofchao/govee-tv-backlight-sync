@@ -28,15 +28,17 @@ camera isn't needed for apps the TV can read. No PC, cloud or account.
 | On the TV | Who drives the backlight |
 |---|---|
 | Home screen, menus, Plex and YouTube in 1080p | This app |
-| 4K video that slows down when the TV copies it | The Govee camera, unless you turn that setting off |
+| 1440p and 4K video that slows down when the TV copies it | The Govee camera, unless you turn that setting off |
 | HDMI inputs (consoles, set-top boxes) | The Govee camera: Android doesn't get that picture |
 | Copy-protected apps such as Netflix | Expected to be the Govee camera too (not tested) |
 
 When the picture stays black for 8 seconds, the app puts the strip back in Govee's own video mode.
 
-**4K video:** on our TV, YouTube in 4K dropped from 30 to 2-3 pictures per second while any app read the screen. The app
+**1440p and 4K video:** on our TV, YouTube dropped from 30 to about 5 (1440p) or 2-3 (4K) pictures per second while the
+screen was being read. The app
 notices this within a few seconds, stops reading, and lets the camera take over. It can't see the screen after that, so it
-checks again once the sound has been off for a few seconds. The button **When 4K video slows down** switches this off.
+checks again once the sound has been off for a few seconds. After choosing a lower quality, pause for about 10 seconds, or
+turn the sync off and on. The button **When 4K video slows down** switches this off.
 
 ## How it works
 
@@ -85,7 +87,7 @@ option repeats the change every 5 minutes; from a computer you'd have to schedul
 
 ## Known limits
 
-- **4K video may be too heavy to follow.** The TV unpacks every full-size picture before shrinking it for the app. Expect a
+- **1440p and 4K video may be too heavy to follow.** The TV unpacks every full-size picture before shrinking it for the app. Expect a
   few slow seconds when such a video starts or resumes. 4K films in Plex are untested.
 - **HDMI inputs can't be followed.** Consoles and set-top boxes go straight to the panel, so Android never has
   the picture. Copy-protected apps are expected to be black as well. The Govee camera takes over for both.
@@ -95,7 +97,7 @@ option repeats the change every 5 minutes; from a computer you'd have to schedul
 - **Very dark scenes:** 8 seconds of fully black picture counts as "nothing to read", and the camera takes over.
 - **After a TV restart**, `adb tcpip 5555` has to be run again. Only the icon option and `adb` itself need it.
 - **Installing needs a computer** and `adb`.
-- **Not tested yet:** the switch to the camera with real 4K video (its detection passes offline tests), a full-length film in one go, Netflix and other protected apps, and the icon option from start
+- **Not tested yet:** a full-length film in one go, Netflix and other protected apps, and the icon option from start
   to finish on the TV (its debugging client was only tested from a PC).
 
 What we ran into while building it, with measurements: [docs/findings.md](docs/findings.md).
