@@ -2,6 +2,7 @@ package local.glowsync;
 
 import android.Manifest;
 import android.app.Activity;
+import android.app.AlertDialog;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.graphics.Color;
@@ -12,7 +13,7 @@ public final class MainActivity extends Activity {
     private static final int[] LEVELS = {50, 75, 100};
     private final Handler handler = new Handler(Looper.getMainLooper());
     private TextView output;
-    private Button button, level, look;
+    private Button button, level, look, icon;
 
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
@@ -44,15 +45,21 @@ public final class MainActivity extends Activity {
             SyncService.settings(this).edit().putInt("look", SyncService.look).apply();
             show();
         });
+        icon = new Button(this);
+        icon.setOnClickListener(v -> {
+            if (RecordingIcon.hidden(this)) RecordingIcon.show(getApplicationContext()); else warn();
+        });
         output = new TextView(this);
         output.setTextSize(15);
         output.setTextColor(Color.LTGRAY);
         output.setPadding(0, 30, 0, 0);
         page.addView(intro);
-        LinearLayout.LayoutParams size = new LinearLayout.LayoutParams(600, LinearLayout.LayoutParams.WRAP_CONTENT);
-        page.addView(button, size);
-        page.addView(level, size);
-        page.addView(look, size);
+        LinearLayout.LayoutParams size = new LinearLayout.LayoutParams(800, LinearLayout.LayoutParams.WRAP_CONTENT);
+        for (Button[] pair : new Button[][] {{button, icon}, {level, look}}) {
+            LinearLayout row = new LinearLayout(this);
+            for (Button b : pair) row.addView(b, size);
+            page.addView(row);
+        }
         page.addView(output);
         setContentView(page);
         button.requestFocus();
@@ -69,10 +76,21 @@ public final class MainActivity extends Activity {
         }
     }
 
+    private void warn() {
+        AlertDialog dialog = new AlertDialog.Builder(this).setTitle("Give this app control over your TV?")
+                .setMessage(RecordingIcon.WARNING)
+                .setNegativeButton("Keep the icon", null)
+                .setPositiveButton("I understand, hide it", (d, which) -> RecordingIcon.hide(getApplicationContext()))
+                .create();
+        dialog.show();
+        dialog.getButton(AlertDialog.BUTTON_NEGATIVE).requestFocus();  // a stray OK press keeps the icon
+    }
+
     private void show() {
         button.setText(SyncService.running ? "Turn off (camera takes over)" : "Turn on");
         level.setText("Brightness: " + SyncService.brightness + "%");
         look.setText("Colours: " + SyncService.LOOKS[SyncService.look]);
+        icon.setText(RecordingIcon.hidden(this) ? "Recording icon: hidden by this app" : "Recording icon: not changed by this app");
         output.setText("Now: " + SyncService.status + "\n\n" + SyncService.text());
     }
 

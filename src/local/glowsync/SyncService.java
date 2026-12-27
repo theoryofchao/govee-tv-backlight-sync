@@ -30,6 +30,7 @@ public final class SyncService extends Service {
     private static final int GAP_MS = 1000 / 30;
     private static final int BLACK_MS = 8000;  // black this long: hand over to the camera
     private static final int LIT_MS = 4000;    // picture this long: take over again (ignores volume bars)
+    private static final int ICON_MS = 300000; // Google's settings sync can bring the recording icon back any time
     static final String[] LOOKS = {"Natural", "Vivid", "Extra vivid"};
 
     static volatile boolean running;
@@ -47,7 +48,7 @@ public final class SyncService extends Service {
         Log.i("GlowSync", line);
         synchronized (recent) {
             recent.add(line);
-            if (recent.size() > 7) recent.remove();
+            if (recent.size() > 6) recent.remove();
             if (file == null) return;
             if (file.length() > 300000) file.renameTo(new File(file.getPath() + ".old"));
             try (FileWriter out = new FileWriter(file, true)) {
@@ -137,7 +138,17 @@ public final class SyncService extends Service {
             @Override public void onStop() { projection = null; }
         }, main);
         work(this::sync);
+        main.removeCallbacks(regularly);
+        main.postDelayed(regularly, ICON_MS);
     }
+
+    private final Runnable regularly = new Runnable() {
+        @Override public void run() {
+            if (worker == null) return;
+            RecordingIcon.repeat(SyncService.this);
+            main.postDelayed(this, ICON_MS);
+        }
+    };
 
     private interface Job { void run() throws Exception; }
 
@@ -198,6 +209,7 @@ public final class SyncService extends Service {
                         }
                         eyes = new Eyes();
                         display.setSurface(eyes.surface);
+                        RecordingIcon.repeat(this);
                         visible = false;
                         blackSince = SystemClock.elapsedRealtime();
                         litSince = nextTry = 0;

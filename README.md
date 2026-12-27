@@ -2,7 +2,7 @@
 
 An Android TV app that makes a Govee TV Backlight 3 (H2A41) follow the picture on the screen.
 The TV reads its own picture and sends the colours to the strip over Bluetooth, so the Govee
-camera isn't needed for apps the TV can read. No PC, cloud, account or internet permission.
+camera isn't needed for apps the TV can read. No PC, cloud or account.
 
 **Early version.** It has been used on one TV (a TCL QM8L, Android 14) with one strip (the 75-85"
 H2A41). This is not an official Govee app.
@@ -58,16 +58,31 @@ adb shell appops set local.glowsync AUTO_START allow
 `PROJECT_MEDIA` lets the app read the screen without a prompt. `SYSTEM_ALERT_WINDOW` only lets it ask
 for that after a restart. To undo all of them, uninstall the app.
 
-Android shows a "screen is being recorded" icon while the app runs. That warning covers every app,
-so think twice before turning it off:
+### The recording icon
+
+Android shows a "screen is being recorded" icon while the app runs. **Keep it unless it really bothers
+you:** it warns you about every app, not just this one.
+
+The app has an option to hide it, off by default and behind a warning, because Android only lets its
+debugging system do this:
+
+- It gives the app ADB access to the TV: enough to change settings, read data, and install or remove apps.
+  The app only uses it to show or hide the icon (`RecordingIcon.java`, `Adb.java`).
+- The icon is hidden for every app.
+- Network debugging has to stay on (`adb tcpip 5555`, again after each TV restart).
+
+Turning the option off brings the icon back and deletes the app's debugging key. The app has Android's
+network permission for this option only. It connects to the TV itself (127.0.0.1) and nothing else.
+
+To do it from a computer instead, without giving the app that access:
 
 ```sh
 adb shell device_config put privacy media_projection_indicators_enabled false default
 adb shell device_config delete privacy media_projection_indicators_enabled   # undo
 ```
 
-The icon disappears at once, but the setting doesn't always last: on the test TV it was gone again within an
-hour that included a restart, probably replaced by Google's settings sync. Run the first command again if the icon returns.
+The icon disappears at once, but Google's settings sync brings it back, sometimes within minutes. The app's
+option repeats the change every 5 minutes; from a computer you'd have to schedule it yourself.
 
 The app's log: `adb shell cat /sdcard/Android/data/local.glowsync/files/log.txt`
 
