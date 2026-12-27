@@ -66,11 +66,14 @@ adb shell device_config put privacy media_projection_indicators_enabled false de
 adb shell device_config delete privacy media_projection_indicators_enabled   # undo
 ```
 
+The icon disappears at once, but the setting doesn't always last: on the test TV it was gone again within an
+hour that included a restart, probably replaced by Google's settings sync. Run the first command again if the icon returns.
+
 The app's log: `adb shell cat /sdcard/Android/data/local.glowsync/files/log.txt`
 
 ## Known limits
 
-- Starting by itself after a full TV restart is not confirmed yet with the TCL permission above. If it doesn't, open the app and press Turn on.
+- Starting by itself after a TV restart worked on the test TV once `AUTO_START` was allowed. If it doesn't on yours, open the app and press Turn on.
 - `adb tcpip 5555` lasts until the TV restarts. Wireless debugging stays on, but its port can change.
 - The strip layout and the H2A41 model are fixed in the code. Other models, sizes and directions need a setup screen.
 - While it follows the screen, it overrides colours and scenes picked in Govee Home.
