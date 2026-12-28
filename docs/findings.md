@@ -41,6 +41,21 @@ In 4K, the TV's video codec service used about 195% of a processor core while th
 - Reading less often doesn't solve it. Every single screenshot in 4K froze the video for about half a second.
 - TCL's `screencap` has a video-only option that didn't disturb the video, but the TV refuses it, even to `adb`.
 
+- Anime fooled the first version of this check. It often holds one drawing for several pictures, which looked like a
+  struggling TV. The app now also checks whether pictures keep arriving.
+
+### Ways around it
+
+| Idea | What we know |
+|---|---|
+| A box with more memory | Memory wasn't the cause on our TV. What matters is whether the box copies 4K video in hardware. No box was tested |
+| A computer reads the same film file and sends tiny pictures to the TV app | A prototype stayed in step with a 1080p Plex episode. 4K is untested, and it isn't in this repository yet |
+| Small second copy of a YouTube video | YouTube has no official way to get its pictures, and its rules don't allow hidden players |
+| HDMI splitter and capture device | Not tried. It would also cover consoles, but not the TV's own apps |
+
+For the film prototype, Plex's reported position was off by up to 0.85 s. The TV's own video log (`DispLink`, `flipToPq`)
+gives the exact time of a picture every 5 seconds, steady to 1 ms.
+
 ## Speed
 
 | | PC over Bluetooth | TV app, 15 per second | TV app, 30 per second |

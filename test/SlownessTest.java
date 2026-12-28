@@ -31,6 +31,12 @@ public final class SlownessTest {
         }
         check(found, "repeats in between don't hide a stall");
 
+        for (int hold = 2; hold <= 12; hold++) {
+            Slowness anime = new Slowness();  // 24 pictures a second, but a new drawing only every few
+            for (int i = 0; i < 600; i++)
+                check(!anime.add(i * 1000L / 24, picture(i / hold * 9 % 200)), "anime is fine, hold " + hold);
+        }
+
         Slowness keys = new Slowness();  // someone moving through a menu: short animations with pauses between
         for (int press = 0; press < 20; press++) for (int i = 0; i < 5; i++)
             check(!keys.add(press * 700 + i * 33, picture((press * 5 + i) * 7 % 200)), "menu animations are fine");

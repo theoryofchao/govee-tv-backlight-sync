@@ -48,6 +48,17 @@ turn the sync off and on. The button **When 4K video slows down** switches this 
    left and going clockwise. The strongest colour in each zone wins, instead of an average.
 4. Only the parts that changed are sent over Govee's encrypted Bluetooth protocol.
 
+## Tried it on something else?
+
+Reports from other TVs, streaming boxes and strip sizes are very welcome as an issue. Useful to include:
+
+- TV or box model and Android version
+- Backlight model, size, and where the strip starts
+- What you watched (app and resolution), and whether the video stayed smooth
+- The last lines of the app's log (the setup guide shows how). Read them first and remove anything you don't want to share
+
+What we'd most like to know: **can any Android TV or box follow 4K video without slowing it down?**
+
 ## Setup
 
 Follow the [setup guide](docs/setup.md). In short:
