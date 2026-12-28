@@ -88,7 +88,8 @@ option repeats the change every 5 minutes; from a computer you'd have to schedul
 ## Known limits
 
 - **1440p and 4K video may be too heavy to follow.** The TV unpacks every full-size picture before shrinking it for the app. Expect a
-  few slow seconds when such a video starts or resumes. 4K films in Plex are untested.
+  few slow seconds when such a video starts or resumes. A 4K Dolby Vision film in Plex had the
+  same problem as YouTube.
 - **HDMI inputs can't be followed.** Consoles and set-top boxes go straight to the panel, so Android never has
   the picture. Copy-protected apps are expected to be black as well. The Govee camera takes over for both.
 - **The app overrides Govee Home** while it follows the screen. To use a scene or a fixed colour, turn the sync off first.

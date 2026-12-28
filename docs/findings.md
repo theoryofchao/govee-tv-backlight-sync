@@ -9,6 +9,7 @@ One TV and one strip, so treat the numbers as an example, not a promise.
 |---|---|
 | Google TV home screen and menus | Works |
 | Plex, 1080p | Works, up to 23.9 pictures per second |
+| Plex, 4K Dolby Vision | Too slow: 0.8-0.9 s to copy one picture. Plays at a steady 24 with the camera in charge |
 | YouTube, 1080p | Works, 28.2 pictures per second |
 | YouTube, 1440p | Too slow: the video itself drops to about 5 pictures per second. See below |
 | YouTube, 4K | Too slow: the video itself drops to 2-3 pictures per second. See below |
