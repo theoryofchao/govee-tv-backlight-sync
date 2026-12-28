@@ -21,7 +21,8 @@ public final class MainActivity extends Activity {
         SyncService.look = SyncService.settings(this).getInt("look", 2);
         LinearLayout page = new LinearLayout(this);
         page.setOrientation(LinearLayout.VERTICAL);
-        page.setPadding(80, 50, 80, 50);
+        int margin = getResources().getDisplayMetrics().widthPixels / 24;
+        page.setPadding(margin, 24, margin, 24);
         page.setBackgroundColor(Color.rgb(16, 18, 24));
         TextView intro = new TextView(this);
         intro.setTextSize(20);
@@ -61,15 +62,17 @@ public final class MainActivity extends Activity {
         output.setTextColor(Color.LTGRAY);
         output.setPadding(0, 30, 0, 0);
         page.addView(intro);
-        LinearLayout.LayoutParams size = new LinearLayout.LayoutParams(800, LinearLayout.LayoutParams.WRAP_CONTENT);
+        LinearLayout.LayoutParams size = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
         for (Button[] pair : new Button[][] {{button, icon}, {level, look}}) {
             LinearLayout row = new LinearLayout(this);
             for (Button b : pair) row.addView(b, size);
             page.addView(row);
         }
-        page.addView(smooth, new LinearLayout.LayoutParams(1600, LinearLayout.LayoutParams.WRAP_CONTENT));
+        page.addView(smooth, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
         page.addView(output);
-        setContentView(page);
+        ScrollView scroll = new ScrollView(this);
+        scroll.addView(page);
+        setContentView(scroll);
         button.requestFocus();
     }
 

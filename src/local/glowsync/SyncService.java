@@ -113,7 +113,9 @@ public final class SyncService extends Service {
                 if (worker == null) finish();
                 break;
             case "check":
-                if (worker == null) work(this::check);
+            case "check-video":
+                if (worker == null && !settings.getBoolean("automatic", false))
+                    work(() -> check(action.equals("check")));
                 else log("Self-test skipped: the sync is running.");
                 break;
         }
@@ -338,7 +340,7 @@ public final class SyncService extends Service {
             StringBuilder text = new StringBuilder();
             for (byte b : body) text.append(String.format("%02x", b));
             SharedPreferences settings = settings(this);
-            if (!text.toString().equals(settings.getString("camera", ""))) log("Camera settings remembered: " + text);
+            if (!text.toString().equals(settings.getString("camera", ""))) log("Camera settings remembered.");
             settings.edit().putString("camera", text.toString()).apply();
         }
         return mode;
@@ -359,7 +361,7 @@ public final class SyncService extends Service {
             link.send(Protocol.frame(0x33, 4, brightness));
             Thread.sleep(300);
             byte[] now = Arrays.copyOf(link.ask(5, 0), want.length);
-            if (!Arrays.equals(now, want)) throw new IOException("camera mode wasn't confirmed: " + Arrays.toString(now));
+            if (!Arrays.equals(now, want)) throw new IOException("camera mode wasn't confirmed");
         }
         lights = Lights.CAMERA;
         status = "No readable picture: the Govee camera is in charge";
@@ -469,7 +471,7 @@ public final class SyncService extends Service {
 
     // ---- Self-test, run over adb ---------------------------------------------------------------
 
-    private void check() throws Exception {
+    private void check(boolean includeStrip) throws Exception {
         Eyes eyes = new Eyes();
         try {
             Paint paint = new Paint();
@@ -486,13 +488,15 @@ public final class SyncService extends Service {
             if (eyes.error != null) throw new IOException(eyes.error);
             if (eyes.latest == null) throw new IOException("no picture came through");
             int[][] colors = new Picture(14).next(eyes.latest, look, 0, true);
+            if (colors[0][0] <= colors[0][2] || colors[7][2] <= colors[7][0])
+                throw new IOException("expected red on the left and blue on the right");
             log("Self-test: " + eyes.names() + ", " + eyes.frames + " pictures in 3 s. Left red " + Arrays.toString(colors[0])
                     + ", right blue " + Arrays.toString(colors[7]));
         } finally {
             eyes.close();
         }
+        if (!includeStrip) return;
         byte[] mode = arrive();
-        log("Self-test: backlight " + (mode == null ? "off" : "on, mode " + Arrays.toString(Arrays.copyOf(mode, 7))
-                + ", brightness " + link.ask(4, 0)[0]) + ". Lights not touched.");
+        log("Self-test: backlight " + (mode == null ? "off" : "on") + ". Lights not touched.");
     }
 }

@@ -1,0 +1,18 @@
+name: Feature request
+description: Suggest an improvement or new hardware support.
+title: "[Feature] "
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What are you trying to do?
+      description: Describe the problem and any relevant hardware models. Omit device identifiers.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: What change would help?
+      description: Explain how you would test it and any impact on permissions, privacy or local operation.
+    validations:
+      required: true

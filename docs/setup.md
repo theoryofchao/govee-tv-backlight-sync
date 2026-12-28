@@ -1,8 +1,9 @@
 # Setup guide
 
-You have a Govee TV Backlight 3 that already works with the Govee Home app, and want it to follow the picture on
-your TV. There's no ready-made download yet, so you build the app yourself. These steps come from the one setup we
-tested, and haven't been followed from scratch on another computer or TV. Menu names vary by brand.
+For live sync, start with a strip that already works in Govee Home. The steps below
+come from one TV and menu names vary by brand. For Java tests or an Android video
+test without a strip, [start at step 3](#3-build-the-app). The video test
+ends at step 5. Use an Android 14 or newer device or emulator.
 
 ## 1. Check that it can work for you
 
@@ -26,26 +27,32 @@ Keep the camera plugged in if you want colours for consoles and other HDMI devic
 
 ## 3. Build the app
 
-1. Download a [JDK 17 for Linux](https://adoptium.net/temurin/releases/?version=17) and Google's
-   ["command line tools only"](https://developer.android.com/studio#command-line-tools-only), and unpack both.
-2. Put the tools where the build script looks. Replace the two paths with yours:
+Use Bash on Linux or WSL. From the repository root, with JDK 17 on your PATH or
+`JAVA_HOME` set to the JDK directory, run `./build.sh --test`. All four suites should pass.
+This needs no Android SDK or hardware. The ADB test opens a temporary loopback socket.
 
-   ```sh
-   T=~/.local/share/govee-tv
-   mkdir -p "$T"
-   mv /path/to/unpacked/jdk-17-folder "$T/jdk"
-   export JAVA_HOME="$T/jdk"
-   /path/to/cmdline-tools/bin/sdkmanager --sdk_root="$T" "platforms;android-34" "build-tools;34.0.0" "platform-tools"
-   mv "$T/platforms" "$T/plat"
-   mv "$T/build-tools" "$T/bt"
-   export PATH="$T/platform-tools:$PATH"    # adb
-   ```
+For the APK, use the standard Android SDK layout. Set `ANDROID_HOME` to your SDK directory.
+Install SDK Platform 34, Build Tools 34.0.0 and Platform Tools with Android Studio or
+[Google's sdkmanager](https://developer.android.com/tools/sdkmanager). For example, with
+the command-line tools installed in the SDK's `cmdline-tools/latest` directory, run
 
-3. In this repository, run `./build.sh`. It runs the tests and creates `~/.local/share/govee-tv/out/glowsync.apk`.
+```sh
+export ANDROID_HOME="$HOME/Android/Sdk"  # adjust for your installation
+export PATH="$ANDROID_HOME/platform-tools:$PATH"
+"$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$ANDROID_HOME" \
+  "platforms;android-34" "build-tools;34.0.0" "platform-tools"
+./build.sh
+```
 
-Keep `debug.jks` in that folder. Without it, a later build can't be installed over this one.
+The build runs the tests, signs the APK and verifies it. Keep the generated
+`~/.local/share/govee-tv/debug.jks` private so you can install updates over your build.
+`GOVEE_TV_TOOLS` overrides this directory for both the key and the `out/` folder.
+The old `jdk/`, `plat/` and `bt/` layout still works with `ANDROID_HOME` and `ANDROID_SDK_ROOT` unset.
 
 ## 4. Connect the computer to the TV
+
+For a local Android 14+ emulator already listed by `adb devices`, skip to step 5.
+If several devices are connected, set `ANDROID_SERIAL` to the intended serial before installing.
 
 1. On the TV, open Settings > System > About and press OK on the **build number** seven times.
 2. In the new **Developer options**, turn on **Wireless debugging** and choose **Pair device with pairing code**.
@@ -57,10 +64,39 @@ Keep `debug.jks` in that folder. Without it, a later build can't be installed ov
    adb devices                            # should list the TV as "device"
    ```
 
-## 5. Install and allow
+## 5. Install and test
+
+Install on your own test device. The `-g` option grants runtime permissions including nearby devices and notifications.
 
 ```sh
-adb install -r -g ~/.local/share/govee-tv/out/glowsync.apk
+adb install -r -g "${GOVEE_TV_TOOLS:-$HOME/.local/share/govee-tv}/out/glowsync.apk"
+adb shell am start -n local.glowsync/.MainActivity
+```
+
+**Without a strip**, leave sync off and run this synthetic video test. It uses the
+device's AVC encoder and decoder without capturing your screen or scanning Bluetooth.
+The service still needs the runtime grants above. Check the latest result after about five seconds.
+
+```sh
+adb shell am start-foreground-service -n local.glowsync/.SyncService -a check-video
+sleep 5
+adb logcat -d -s GlowSync:I | tail -n 5
+```
+
+Look for a new `Self-test` line with a positive frame count, red on the left and blue on the right.
+A `STOPPED` line indicates an error. Some emulator images lack suitable codecs.
+This test does not verify screen capture, BLE or performance during playback.
+
+**With a strip**, skip to step 6 for a first run. The app selects the first nearby H2A41 it hears.
+Only test with your own strip in range. Accept Android's screen-sharing prompt when ready.
+[Android may ask again for each session](https://developer.android.com/media/grow/media-projection).
+
+### Optional automatic startup
+
+The following settings worked on the tested TV. They can allow ongoing screen access and
+background startup. Skip them for manual testing. Other firmware may reject or ignore them.
+
+```sh
 adb shell appops set local.glowsync PROJECT_MEDIA allow
 adb shell appops set local.glowsync SYSTEM_ALERT_WINDOW allow
 adb shell appops set local.glowsync AUTO_START allow     # TCL only; an error on other brands is fine
@@ -75,11 +111,11 @@ adb shell appops set local.glowsync AUTO_START allow     # TCL only; an error on
 ## 6. Turn it on and check
 
 1. Open **Backlight Sync** on the TV. If it isn't on the home screen, look under Settings > Apps > See all apps.
-2. Press **Turn on**. The status should become **Following the screen**.
+2. Press **Turn on** and accept the screen-sharing prompt if shown. The status should become **Following the screen**.
 3. Go to the home screen or play something colourful. The left and right sides should match the picture.
 4. Switch to an HDMI input. After about 8 seconds, the Govee camera should take over.
 5. Pick your **Brightness** and **Colours** in the app.
-6. Restart the TV once. The sync should come back by itself.
+6. If testing automatic startup, restart once and check whether sync resumes.
 7. Turn off **Wireless debugging** if you don't need it for anything else.
 
 The sync stays on until you press **Turn off**. The app never switches the strip on or off, so do that in Govee Home
@@ -91,14 +127,20 @@ or with your smart home.
 |---|---|
 | "couldn't reach the backlight" or "strip not heard" | Close Govee Home on all phones. Check the strip has power and the TV's Bluetooth is on. The app retries by itself |
 | "Backlight is off" | Switch the strip on. The app checks about every 10 seconds |
-| "Waiting for permission to read the screen" | Repeat step 5, or accept the question on the TV and choose the whole screen |
+| "Waiting for permission to read the screen" | Accept the prompt on the TV and choose the whole screen |
 | Colours on the wrong side | The strip runs the other way or starts in another corner. That needs a code change for now |
 | "The Govee camera is in charge" in a streaming app | The app probably blocks screen reading. Nothing can be done from here |
 | "This video is too heavy to read" | The camera is in charge so 4K stays smooth. Choose a lower quality, or change **When 4K video slows down** in the app |
 | Doesn't start after a restart | Repeat the `appops` commands |
 | Govee Home changes don't stick | Press **Turn off** in Backlight Sync first |
 
-More detail is in the log: `adb shell cat /sdcard/Android/data/local.glowsync/files/log.txt`
+Review logs locally and redact timestamps, device identifiers, paths and network details before sharing any excerpt. To inspect the log, run `adb shell cat /sdcard/Android/data/local.glowsync/files/log.txt`
+
+## Share results
+
+Use the [compatibility form](https://github.com/theoryofchao/govee-tv-backlight-sync/issues/new?template=compatibility.yml)
+for hardware results. Run `git rev-parse --short HEAD` in your checkout to identify the tested commit.
+Mention local modifications and distinguish app-driven colours from the camera taking over.
 
 ## Remove it
 

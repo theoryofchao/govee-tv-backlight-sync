@@ -1,0 +1,41 @@
+name: Hardware compatibility
+description: Share a successful, partial or unsuccessful test on a TV or streaming box.
+title: "[Compatibility] "
+body:
+  - type: markdown
+    attributes:
+      value: "One setup per report. Leave out serial numbers, Bluetooth and IP addresses, account details, media titles and raw logs."
+  - type: input
+    id: device
+    attributes:
+      label: TV or box model and Android version
+      placeholder: TCL QM8L, Android 14
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Backlight Sync version or commit
+      description: Run git rev-parse --short HEAD in your checkout for the commit.
+    validations:
+      required: true
+  - type: input
+    id: lights
+    attributes:
+      label: Strip model, size, mounting direction and firmware if known
+      description: For the synthetic video test alone, enter "no strip".
+    validations:
+      required: true
+  - type: textarea
+    id: results
+    attributes:
+      label: What worked and what failed?
+      description: Include only tests you tried. Say whether the app or the camera drove the lights.
+      placeholder: |
+        Synthetic video test
+        Home screen and left/right colours
+        1080p playback, app and smoothness
+        1440p or 4K playback, app and smoothness
+        HDMI fallback or restart behaviour
+    validations:
+      required: true

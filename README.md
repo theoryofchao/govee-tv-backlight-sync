@@ -2,9 +2,32 @@
 
 An Android TV app that makes a Govee TV Backlight 3 (H2A41) follow the picture on the screen.
 The TV reads its own picture and sends the colours to the strip over Bluetooth, so the Govee
-camera isn't needed for apps the TV can read. No PC, cloud or account.
+camera isn't needed for apps the TV can read. Once installed, Backlight Sync runs locally without a PC, cloud service or account.
 
 **Early version, tested on one setup only.** This is not an official Govee app.
+
+## Get started
+
+Build from source on Linux or WSL. There is no official APK download yet.
+
+```sh
+git clone https://github.com/theoryofchao/govee-tv-backlight-sync.git
+cd govee-tv-backlight-sync
+./build.sh --test
+```
+
+The four Java test suites need JDK 17 and a local loopback socket. They simulate the strip
+protocol and debugging connection. Choose the next step for your equipment.
+
+| What you have | What you can try |
+|---|---|
+| Android SDK | [Build a signed test APK](docs/setup.md#3-build-the-app) with Platform 34 and Build Tools 34.0.0 |
+| Android 14+ device or emulator | [Install and run the video test](docs/setup.md#4-connect-the-computer-to-the-tv) with generated red and blue frames. No strip or screen sharing needed |
+| Android TV or Google TV 14+ and an H2A41 | [Follow the full setup guide](docs/setup.md) to test live screen sync and camera fallback |
+
+For the first live test, choose **Video** in Govee Home, close it, then open **Backlight Sync**
+on the TV. Press **Turn on** and accept Android's screen-sharing prompt. Keep the recording
+indicator visible and skip the optional startup permissions. Press **Turn off** to stop.
 
 ## Tested setup
 
@@ -48,32 +71,23 @@ turn the sync off and on. The button **When 4K video slows down** switches this 
    left and going clockwise. The strongest colour in each zone wins, instead of an average.
 4. Only the parts that changed are sent over Govee's encrypted Bluetooth protocol.
 
-## Tried it on something else?
+## Compatibility and feedback
 
-Reports from other TVs, streaming boxes and strip sizes are very welcome as an issue. Useful to include:
+| TV | Android | Strip | 1080p | 1440p and 4K | HDMI |
+|---|---|---|---|---|---|
+| TCL QM8L | 14 | H2A41, 75–85" | Smooth in Plex and YouTube | Slow during capture, camera fallback | Camera fallback |
 
-- TV or box model and Android version
-- Backlight model, size, and where the strip starts
-- What you watched (app and resolution), and whether the video stayed smooth
-- The last lines of the app's log (the setup guide shows how). Read them first and remove anything you don't want to share
+Only confirmed setups are listed. Does your TV or box keep 4K playback smooth while the app
+drives the strip? [Share a compatibility report](https://github.com/theoryofchao/govee-tv-backlight-sync/issues/new?template=compatibility.yml).
+Partial results and failed tests are useful too.
 
-What we'd most like to know: **can any Android TV or box follow 4K video without slowing it down?**
-
-## Setup
-
-Follow the [setup guide](docs/setup.md). In short:
-
-1. Set up the strip in Govee Home, choose Video mode, then close Govee Home.
-2. Build the app with `./build.sh` and install it on the TV with `adb`.
-3. Give it three permissions with `adb`, so it can start by itself.
-4. Open **Backlight Sync** on the TV and press **Turn on**.
-
-To undo it all, uninstall the app.
+- [Report a bug](https://github.com/theoryofchao/govee-tv-backlight-sync/issues/new?template=bug.yml) or [suggest a feature](https://github.com/theoryofchao/govee-tv-backlight-sync/issues/new?template=feature.yml).
+- [Report security concerns privately](SECURITY.md). Keep keys, device identifiers, private media and raw logs out of public posts.
+- [Contribute a change](CONTRIBUTING.md) or [see what changed](CHANGELOG.md). The maintainer reviews and merges pull requests manually.
 
 ## The recording icon
 
-Android shows a "screen is being recorded" icon while the app runs. **Keep it unless it really bothers
-you:** it warns you about every app, not just this one.
+Android shows an indicator during screen capture. **Keep it visible** so you can tell when any app records the screen.
 
 The app has an option to hide it, off by default and behind a warning, because Android only lets its
 debugging system do this:
@@ -85,16 +99,6 @@ debugging system do this:
 
 Turning the option off brings the icon back and deletes the app's debugging key. The app has Android's
 network permission for this option only. It connects to the TV itself (127.0.0.1) and nothing else.
-
-To do it from a computer instead, without giving the app that access:
-
-```sh
-adb shell device_config put privacy media_projection_indicators_enabled false default
-adb shell device_config delete privacy media_projection_indicators_enabled   # undo
-```
-
-The icon disappears at once, but Google's settings sync brings it back, sometimes within minutes. The app's
-option repeats the change every 5 minutes; from a computer you'd have to schedule it yourself.
 
 ## Known limits
 
@@ -116,7 +120,9 @@ What we ran into while building it, with measurements: [docs/findings.md](docs/f
 
 ## Security notes
 
-- The picture is only handled in memory. It isn't saved or sent anywhere, and the log holds only speeds and events.
+- The picture is only handled in memory. It isn't saved or sent anywhere, and the strip receives segment colours. Diagnostics in
+  logcat and the app-specific log file include timestamps, performance, picture brightness, bar sizes,
+  Bluetooth signal strength and errors. Review excerpts before posting.
 - Network access is used only by the icon option, and only to reach the TV itself.
 - The two keys in `Protocol.java` ship inside Govee's own app, are the same for every device, and were already
   public. They aren't tied to an account. They also mean that anyone in Bluetooth range can control these strips,
@@ -129,4 +135,4 @@ The Bluetooth protocol was worked out by others. This app is a new implementatio
 [Fredde87/ha-govee-led-ble](https://github.com/Fredde87/ha-govee-led-ble) and
 [teh-hippo/ha-govee-led-ble](https://github.com/teh-hippo/ha-govee-led-ble) (MIT).
 
-MIT licensed. Govee is a trademark of its owner, which has no part in this project.
+Released under the [MIT license](LICENSE). Govee is a trademark of its owner, which has no part in this project.

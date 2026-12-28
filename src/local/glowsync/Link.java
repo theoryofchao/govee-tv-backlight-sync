@@ -22,7 +22,10 @@ final class Link extends BluetoothGattCallback {
     int mtu;
 
     static BluetoothDevice find(Context context, long ms) throws IOException, InterruptedException {
-        BluetoothLeScanner scanner = context.getSystemService(BluetoothManager.class).getAdapter().getBluetoothLeScanner();
+        BluetoothManager manager = context.getSystemService(BluetoothManager.class);
+        BluetoothAdapter adapter = manager == null ? null : manager.getAdapter();
+        if (adapter == null) throw new IOException("no Bluetooth adapter on this device");
+        BluetoothLeScanner scanner = adapter.getBluetoothLeScanner();
         if (scanner == null) throw new IOException("the TV's Bluetooth is off");
         BlockingQueue<ScanResult> found = new LinkedBlockingQueue<>();
         ScanCallback callback = new ScanCallback() {

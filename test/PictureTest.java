@@ -24,6 +24,15 @@ public final class PictureTest {
         double[] grey = fill(p -> new int[] {120, 120, 120});
         check(Math.abs(grey[0] - grey[2]) < .01 && grey[0] > 100, "grey stays grey", grey);
         check(fill(p -> new int[3])[0] == 0, "black stays black", grey);
+        // Match the synthetic Android codec check in SyncService.
+        byte[] split = new byte[Picture.SIZE];
+        for (int p = 0; p < split.length / 3; p++)
+            split[p * 3 + (p % Picture.WIDTH < Picture.WIDTH / 2 ? 0 : 2)] = (byte) 200;
+        for (int look = 0; look < 3; look++) {
+            int[][] colors = new Picture(14).next(split, look, 0, true);
+            if (colors[0][0] <= colors[0][2] || colors[7][2] <= colors[7][0])
+                throw new AssertionError("red and blue halves, look " + look);
+        }
         bars();
         speed();
         System.out.println("Picture tests passed");
