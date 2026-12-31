@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    package="local.glowsync" android:versionCode="8" android:versionName="2.3.1">
+    package="local.glowsync" android:versionCode="11" android:versionName="2.5.0">
     <uses-sdk android:minSdkVersion="34" android:targetSdkVersion="34" />
     <uses-permission android:name="android.permission.BLUETOOTH_SCAN" android:usesPermissionFlags="neverForLocation" />
     <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
@@ -13,11 +13,11 @@
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
     <uses-feature android:name="android.software.leanback" android:required="false" />
     <uses-feature android:name="android.hardware.touchscreen" android:required="false" />
-    <!-- Android needs this for any socket. Adb.java is the only user: it talks to this TV itself (127.0.0.1),
-         and only when the "hide the recording icon" option is on. Nothing goes to the internet. -->
+    <!-- For two options, both off by default. Adb.java talks to this TV itself (127.0.0.1) to hide the recording icon.
+         HomeAssistant.java reads the sensors you choose from the Home Assistant server you enter. -->
     <uses-permission android:name="android.permission.INTERNET" />
     <application android:label="Backlight Sync" android:icon="@drawable/banner" android:banner="@drawable/banner"
-        android:allowBackup="false" android:theme="@android:style/Theme.Material.NoActionBar">
+        android:allowBackup="false" android:usesCleartextTraffic="true" android:theme="@android:style/Theme.Material.NoActionBar">
         <activity android:name=".MainActivity" android:exported="true" android:launchMode="singleTask">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />

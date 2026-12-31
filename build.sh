@@ -15,7 +15,7 @@ command -v javac >/dev/null || fail "Install JDK 17 and set JAVA_HOME (see docs/
 O=$(mktemp -d)
 trap 'rm -rf "$O"' EXIT
 mkdir "$O/test"
-javac -encoding UTF-8 -d "$O/test" src/local/glowsync/{Protocol,Picture,Slowness,Adb}.java test/*.java
+javac -encoding UTF-8 -d "$O/test" src/local/glowsync/{Protocol,Picture,Sight,Slowness,Adb,HomeAssistant}.java test/*.java
 for source in test/*Test.java; do
     name=${source##*/}
     java -cp "$O/test" "local.glowsync.${name%.java}"

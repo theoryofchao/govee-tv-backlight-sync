@@ -28,8 +28,8 @@ Keep the camera plugged in if you want colours for consoles and other HDMI devic
 ## 3. Build the app
 
 Use Bash on Linux or WSL. From the repository root, with JDK 17 on your PATH or
-`JAVA_HOME` set to the JDK directory, run `./build.sh --test`. All four suites should pass.
-This needs no Android SDK or hardware. The ADB test opens a temporary loopback socket.
+`JAVA_HOME` set to the JDK directory, run `./build.sh --test`. All suites should pass.
+This needs no Android SDK or hardware. The ADB and Home Assistant tests open temporary loopback sockets.
 
 For the APK, use the standard Android SDK layout. Set `ANDROID_HOME` to your SDK directory.
 Install SDK Platform 34, Build Tools 34.0.0 and Platform Tools with Android Studio or
@@ -113,13 +113,39 @@ adb shell appops set local.glowsync AUTO_START allow     # TCL only; an error on
 1. Open **Backlight Sync** on the TV. If it isn't on the home screen, look under Settings > Apps > See all apps.
 2. Press **Turn on** and accept the screen-sharing prompt if shown. The status should become **Following the screen**.
 3. Go to the home screen or play something colourful. The left and right sides should match the picture.
-4. Switch to an HDMI input. After about 8 seconds, the Govee camera should take over.
+4. Switch to an HDMI input. After about 8 seconds, the Govee camera should take over. If the TV keeps a small
+   badge or icon on screen, it takes about 20 seconds.
 5. Pick your **Brightness** and **Colours** in the app.
 6. If testing automatic startup, restart once and check whether sync resumes.
 7. Turn off **Wireless debugging** if you don't need it for anything else.
 
 The sync stays on until you press **Turn off**. The app never switches the strip on or off, so do that in Govee Home
 or with your smart home.
+
+## Optional: Home Assistant
+
+Useful if the camera doesn't always take over on HDMI inputs. You choose which of your own sensors mean the camera is needed.
+
+1. In Home Assistant, add a separate user without administrator rights and sign in as that user.
+2. Under the user's profile > Security, create a **long-lived access token**.
+3. In Backlight Sync, choose **Home Assistant** and enter the server's address, your rules and the token.
+   The Google TV app on a phone can paste text into the fields.
+4. With the sync on, the button shows whether a rule wants the camera, and which entity it was.
+
+Separate rules with `;`, at most 10. The camera takes over when any of them matches:
+
+| Rule | The camera takes over when |
+|---|---|
+| `binary_sensor.console_on_tv` | the state is `on` |
+| `media_player.console = on, playing` | the state is one of these |
+| `media_player.tv source = HDMI 1, HDMI 2` | the attribute `source` is one of these |
+| `media_player.tv app_id = com.tcl.tv` | a TCL TV shows any HDMI input (Android TV Remote integration) |
+
+Prefer a sensor for what the **TV shows**. A console that is on while you watch something else also counts as a match.
+You can see states and attributes under Settings > Tools > States (Developer tools in older versions). When no rule
+matches, or the server can't be reached, the app goes by the picture as usual.
+
+**Disconnect** in the same form deletes the details from the TV. Also delete the token in Home Assistant.
 
 ## If something doesn't work
 
@@ -131,10 +157,11 @@ or with your smart home.
 | Colours on the wrong side | The strip runs the other way or starts in another corner. That needs a code change for now |
 | "The Govee camera is in charge" in a streaming app | The app probably blocks screen reading. Nothing can be done from here |
 | "This video is too heavy to read" | The camera is in charge so 4K stays smooth. Choose a lower quality, or change **When 4K video slows down** in the app |
+| "Home Assistant refused the token" | Create a new token and enter it. The app stops asking until then |
 | Doesn't start after a restart | Repeat the `appops` commands |
 | Govee Home changes don't stick | Press **Turn off** in Backlight Sync first |
 
-Review logs locally and redact timestamps, device identifiers, paths and network details before sharing any excerpt. To inspect the log, run `adb shell cat /sdcard/Android/data/local.glowsync/files/log.txt`
+Review logs locally and redact timestamps, device identifiers, Home Assistant entity names, paths and network details before sharing any excerpt. To inspect the log, run `adb shell cat /sdcard/Android/data/local.glowsync/files/log.txt`
 
 ## Share results
 
