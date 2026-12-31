@@ -34,6 +34,13 @@ final class Protocol {
         return out;
     }
 
+    /** A brightness the strip takes, 1-100, from typed text. -1 if it isn't one. */
+    static int percent(String text) {
+        if (!text.trim().matches("[0-9]{1,3}")) return -1;
+        int value = Integer.parseInt(text.trim());
+        return value >= 1 && value <= 100 ? value : -1;
+    }
+
     static byte[][] paint(int[][] colors) {
         byte[][] out = new byte[(colors.length + STRIDE - 1) / STRIDE][];
         for (int page = 0; page < out.length; page++) {
