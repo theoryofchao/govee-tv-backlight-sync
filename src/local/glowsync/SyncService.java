@@ -22,6 +22,7 @@ import java.util.*;
  *   a picture the app can read (Plex, menus)   -> the app
  *   a black one (HDMI inputs, protected apps)  -> the Govee camera, in its own video mode
  *   one the TV copies too slowly (4K video)    -> the camera too, and reading stops until the sound does
+ *   a rule for Home Assistant matches (optional) -> the camera at once, whatever the picture
  *   TV asleep                                  -> camera mode is left set, and nothing is read
  * It never switches the backlight on or off; that is left to you or your smart home.
  *
@@ -78,6 +79,7 @@ public final class SyncService extends Service {
     private Lights lights = Lights.UNKNOWN;
     private long nextTry;
     private Sight sight;
+    private Inputs inputs;
     private boolean resting;
     private long restFrom, restMs = REST_MS, restEnded, quietSince;
 
@@ -189,6 +191,7 @@ public final class SyncService extends Service {
                 DisplayManager.VIRTUAL_DISPLAY_FLAG_AUTO_MIRROR, null, null, null);
         Eyes eyes = null;
         log("Automatic sync started.");
+        inputs = new Inputs(this);
         try {
             while (!stop && projection != null) {
                 try {
@@ -243,7 +246,14 @@ public final class SyncService extends Service {
                         lights = Lights.UNKNOWN;  // it may have been changed while the TV was asleep
                     }
                     long now = SystemClock.elapsedRealtime();
-                    if (sight.look(eyes.latest, now)) {
+                    boolean picture = sight.look(eyes.latest, now);
+                    if (inputs.camera()) {
+                        if (lights != Lights.CAMERA && ready()) {
+                            log("Home Assistant asks for the camera (" + sight + ").");
+                            camera();
+                        }
+                        if (lights == Lights.CAMERA) status = "Home Assistant asked for it: the Govee camera is in charge";
+                    } else if (picture) {
                         if (ready()) follow(eyes, power);
                     } else if (lights != Lights.CAMERA && sight.blank(now) && ready()) {
                         log("Nothing to follow (" + sight + "), so the camera is next.");
@@ -263,6 +273,7 @@ public final class SyncService extends Service {
             }
             log("Automatic sync stopped.");
         } finally {
+            inputs.close();
             display.release();
             if (eyes != null) eyes.close();
         }
@@ -375,7 +386,7 @@ public final class SyncService extends Service {
         while (!stop && projection != null && eyes.error == null) {
             long now = SystemClock.elapsedRealtime();
             byte[] rgb = eyes.latest;
-            if (!sight.look(rgb, now) || eyes.slow && smooth) break;
+            if (!sight.look(rgb, now) || inputs.camera() || eyes.slow && smooth) break;
             if (now - lastPower > 1000) {
                 if (!power.isInteractive()) break;
                 lastPower = now;

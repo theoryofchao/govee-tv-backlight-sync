@@ -16,8 +16,8 @@ cd govee-tv-backlight-sync
 ./build.sh --test
 ```
 
-The four Java test suites need JDK 17 and a local loopback socket. They simulate the strip
-protocol and debugging connection. Choose the next step for your equipment.
+The Java test suites need JDK 17 and a local loopback socket. They simulate the strip
+protocol, debugging connection and Home Assistant server. Choose the next step for your equipment.
 
 | What you have | What you can try |
 |---|---|
@@ -63,6 +63,23 @@ notices this within a few seconds, stops reading, and lets the camera take over.
 checks again once the sound has been off for a few seconds. After choosing a lower quality, pause for about 10 seconds, or
 turn the sync off and on. The button **When 4K video slows down** switches this off.
 
+## Home Assistant integration (optional)
+
+Connect the app to your own [Home Assistant](https://www.home-assistant.io/) server and choose which sensors mean the
+camera is needed. It isn't tied to particular devices: any entity's state or attribute works, such as a console, a
+karaoke machine, a set-top box or the TV's current input.
+
+```
+binary_sensor.console_on_tv; media_player.tv source = HDMI 1, HDMI 2
+```
+
+When a rule matches, the Govee camera takes over within a few seconds, whatever picture Android gives the app.
+Otherwise, or when the server can't be reached, the app goes by the picture as usual. It only reads from Home
+Assistant and never controls anything there. [How to set it up](docs/setup.md#optional-home-assistant).
+
+Tested on the TCL QM8L with a rule for the TV's current app, which covers its HDMI inputs. Other sensors should work the
+same way but haven't been tried on a TV.
+
 ## How it works
 
 1. The screen is mirrored into a small video, decoded in memory and shrunk to 64x36 pixels.
@@ -97,8 +114,8 @@ debugging system do this:
 - The icon is hidden for every app.
 - Network debugging has to stay on (`adb tcpip 5555`, again after each TV restart).
 
-Turning the option off brings the icon back and deletes the app's debugging key. The app has Android's
-network permission for this option only. It connects to the TV itself (127.0.0.1) and nothing else.
+Turning the option off brings the icon back and deletes the app's debugging key. For this option the app
+only connects to the TV itself (127.0.0.1).
 
 ## Known limits
 
@@ -124,7 +141,10 @@ What we ran into while building it, with measurements: [docs/findings.md](docs/f
 - The picture is only handled in memory. It isn't saved or sent anywhere, and the strip receives segment colours. Diagnostics in
   logcat and the app-specific log file include timestamps, performance, picture brightness, bar sizes,
   Bluetooth signal strength and errors. Review excerpts before posting.
-- Network access is used only by the icon option, and only to reach the TV itself.
+- Network access is used by two options, both off by default: the icon option reaches only the TV itself, and the Home
+  Assistant option reaches only the server you enter. It reads the entities you choose and sends nothing about the picture.
+- The Home Assistant token is kept in the app's private storage and can do whatever its user can, so use a separate
+  user without administrator rights. Over `http` the token isn't encrypted, so the app only allows that to private addresses.
 - The two keys in `Protocol.java` ship inside Govee's own app, are the same for every device, and were already
   public. They aren't tied to an account. They also mean that anyone in Bluetooth range can control these strips,
   with or without this app.
