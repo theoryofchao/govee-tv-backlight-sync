@@ -113,7 +113,8 @@ adb shell appops set local.glowsync AUTO_START allow     # TCL only; an error on
 1. Open **Backlight Sync** on the TV. If it isn't on the home screen, look under Settings > Apps > See all apps.
 2. Press **Turn on** and accept the screen-sharing prompt if shown. The status should become **Following the screen**.
 3. Go to the home screen or play something colourful. The left and right sides should match the picture.
-4. Switch to an HDMI input. After about 8 seconds, the Govee camera should take over.
+4. Switch to an HDMI input. After about 8 seconds, the Govee camera should take over. If the TV keeps a small
+   badge or icon on screen, it takes about 20 seconds.
 5. Pick your **Brightness** and **Colours** in the app.
 6. If testing automatic startup, restart once and check whether sync resumes.
 7. Turn off **Wireless debugging** if you don't need it for anything else.

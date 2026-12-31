@@ -30,8 +30,6 @@ import java.util.*;
 public final class SyncService extends Service {
     private static final int WINDOW = 3;       // updates in flight; more would only add lag
     private static final int GAP_MS = 1000 / 30;
-    private static final int BLACK_MS = 8000;  // black this long: hand over to the camera
-    private static final int LIT_MS = 4000;    // picture this long: take over again (ignores volume bars)
     private static final int ICON_MS = 300000; // Google's settings sync can bring the recording icon back any time
     private static final int REST_MS = 10000, MAX_REST_MS = 600000;  // least time to leave slow video alone
     private static final int QUIET_MS = 3000;  // no sound this long: the slow video has probably stopped
@@ -78,8 +76,9 @@ public final class SyncService extends Service {
     private Link link;
     private int count = 14;
     private Lights lights = Lights.UNKNOWN;
-    private long blackSince, litSince, nextTry;
-    private boolean visible, resting;
+    private long nextTry;
+    private Sight sight;
+    private boolean resting;
     private long restFrom, restMs = REST_MS, restEnded, quietSince;
 
     @Override public IBinder onBind(Intent intent) { return null; }
@@ -239,15 +238,15 @@ public final class SyncService extends Service {
                         eyes = new Eyes();
                         display.setSurface(eyes.surface);
                         RecordingIcon.repeat(this);
-                        visible = false;
-                        blackSince = SystemClock.elapsedRealtime();
-                        litSince = nextTry = 0;
+                        sight = new Sight(SystemClock.elapsedRealtime());
+                        nextTry = 0;
                         lights = Lights.UNKNOWN;  // it may have been changed while the TV was asleep
                     }
-                    look(eyes.latest);
-                    if (visible) {
+                    long now = SystemClock.elapsedRealtime();
+                    if (sight.look(eyes.latest, now)) {
                         if (ready()) follow(eyes, power);
-                    } else if (lights != Lights.CAMERA && black() && ready()) {
+                    } else if (lights != Lights.CAMERA && sight.blank(now) && ready()) {
+                        log("Nothing to follow (" + sight + "), so the camera is next.");
                         camera();
                     }
                 } catch (IOException | GeneralSecurityException e) {
@@ -270,7 +269,6 @@ public final class SyncService extends Service {
     }
 
     private boolean ready() { return SystemClock.elapsedRealtime() >= nextTry; }
-    private boolean black() { return blackSince != 0 && SystemClock.elapsedRealtime() - blackSince >= BLACK_MS; }
 
     /** Leaves slow video alone. Waits longer each time if the last try was slow again soon after. */
     private void rest() {
@@ -288,17 +286,6 @@ public final class SyncService extends Service {
         if (getSystemService(AudioManager.class).isMusicActive()) quietSince = 0;
         else if (quietSince == 0) quietSince = now;
         return quietSince != 0 && now - quietSince >= QUIET_MS && now - restFrom >= restMs;
-    }
-
-    /** Decides whether there's a picture to follow. Slow on purpose, so fades and volume bars don't flip it. */
-    private void look(byte[] rgb) {
-        long now = SystemClock.elapsedRealtime();
-        if (rgb != null) {
-            if (Picture.peak(rgb) >= 12) blackSince = 0; else if (blackSince == 0) blackSince = now;
-            if (Picture.lit(rgb) < .05) litSince = 0; else if (litSince == 0) litSince = now;
-        }
-        if (visible && black()) visible = false;
-        else if (!visible && litSince != 0 && now - litSince >= LIT_MS) visible = true;
     }
 
     // ---- Backlight -----------------------------------------------------------------------------
@@ -388,8 +375,7 @@ public final class SyncService extends Service {
         while (!stop && projection != null && eyes.error == null) {
             long now = SystemClock.elapsedRealtime();
             byte[] rgb = eyes.latest;
-            look(rgb);
-            if (!visible || eyes.slow && smooth) break;
+            if (!sight.look(rgb, now) || eyes.slow && smooth) break;
             if (now - lastPower > 1000) {
                 if (!power.isInteractive()) break;
                 lastPower = now;
@@ -447,7 +433,10 @@ public final class SyncService extends Service {
                 double took = (now - report) / 1000.0;
                 Collections.sort(delays);
                 int n = delays.size();
-                if (updates > 0) log(String.format(Locale.US, "%.1f updates/s from %.1f pictures/s, reply %d ms (slowest %d), "
+                // Unchanged colours are normal for a still menu, but on an HDMI input they mean the TV keeps showing us an old picture.
+                if (updates == 0) log("Still following, but nothing changed for a minute (" + sight + ", "
+                        + (eyes.frames - frames) + " pictures).");
+                else log(String.format(Locale.US, "%.1f updates/s from %.1f pictures/s, reply %d ms (slowest %d), "
                         + "picture delay %d ms, brightest %d, bars %d top %d side, drops %d, %s", updates / took,
                         (eyes.frames - frames) / took, n == 0 ? -1 : delays.get(n / 2), n == 0 ? -1 : delays.get(n - 1),
                         eyes.delay, brightest, picture.topBars.size, picture.sideBars.size, drops, LOOKS[look]));

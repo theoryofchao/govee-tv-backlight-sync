@@ -110,7 +110,8 @@ network permission for this option only. It connects to the TV itself (127.0.0.1
 - **The app overrides Govee Home** while it follows the screen. To use a scene or a fixed colour, turn the sync off first.
 - **14 zones, not one per LED.** Small details at the edge of the picture don't show up separately.
 - **There is some delay:** about 0.11-0.16 s to read the picture, plus Bluetooth.
-- **Very dark scenes:** 8 seconds of fully black picture counts as "nothing to read", and the camera takes over.
+- **Very dark scenes:** 8 seconds of fully black picture, or 20 seconds of nearly black picture,
+  counts as "nothing to read", and the camera takes over.
 - **After a TV restart**, `adb tcpip 5555` has to be run again. Only the icon option and `adb` itself need it.
 - **Installing needs a computer** and `adb`.
 - **Not tested yet:** a full-length film in one go, Netflix and other protected apps, and the icon option from start
