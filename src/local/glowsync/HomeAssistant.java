@@ -80,13 +80,14 @@ final class HomeAssistant {
     /** The entity's state as JSON. */
     static String ask(String address, String token, String entity) throws IOException {
         URL url = new URL(address + "/api/states/" + entity);
-        if (url.getProtocol().equals("http")) {
-            // The token isn't encrypted over http, so keep it inside the home network.
+        boolean plain = url.getProtocol().equals("http");
+        if (plain) {
+            // The token isn't encrypted over http, so keep it inside the home network, and away from any proxy.
             InetAddress to = InetAddress.getByName(url.getHost());
             if (!to.isSiteLocalAddress() && !to.isLoopbackAddress() && !to.isLinkLocalAddress())
                 throw new IOException("outside your home network, Home Assistant needs an https address");
         }
-        HttpURLConnection http = (HttpURLConnection) url.openConnection();
+        HttpURLConnection http = (HttpURLConnection) (plain ? url.openConnection(Proxy.NO_PROXY) : url.openConnection());
         try {
             http.setConnectTimeout(3000);
             http.setReadTimeout(3000);

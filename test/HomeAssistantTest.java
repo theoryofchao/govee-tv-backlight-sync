@@ -58,6 +58,10 @@ public final class HomeAssistantTest {
         try {
             String address = "http://127.0.0.1:" + server.getAddress().getPort();
             same("{\"state\":\"on\"}", HomeAssistant.ask(address, "good", "media_player.tv"));
+            System.setProperty("http.proxyHost", "127.0.0.1");  // nothing listens there
+            System.setProperty("http.proxyPort", "1");
+            System.setProperty("http.nonProxyHosts", "");
+            same("{\"state\":\"on\"}", HomeAssistant.ask(address, "good", "media_player.tv"));
             check(fails(address, "media_player.refused") instanceof HomeAssistant.Refused, "a refused token is told apart");
             check(fails(address, "media_player.none") instanceof HomeAssistant.NotFound, "an unknown entity is told apart");
             fails(address, "media_player.moved");

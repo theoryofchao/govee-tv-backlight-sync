@@ -161,7 +161,7 @@ matches, or the server can't be reached, the app goes by the picture as usual.
 | Doesn't start after a restart | Repeat the `appops` commands |
 | Govee Home changes don't stick | Press **Turn off** in Backlight Sync first |
 
-Review logs locally and redact timestamps, device identifiers, paths and network details before sharing any excerpt. To inspect the log, run `adb shell cat /sdcard/Android/data/local.glowsync/files/log.txt`
+Review logs locally and redact timestamps, device identifiers, Home Assistant entity names, paths and network details before sharing any excerpt. To inspect the log, run `adb shell cat /sdcard/Android/data/local.glowsync/files/log.txt`
 
 ## Share results
 

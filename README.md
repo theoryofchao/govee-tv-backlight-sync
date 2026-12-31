@@ -65,8 +65,11 @@ turn the sync off and on. The button **When 4K video slows down** switches this 
 
 ## Home Assistant integration (optional)
 
-Connect the app to your own [Home Assistant](https://www.home-assistant.io/) server and choose which sensors mean the
-camera is needed. It isn't tied to particular devices: any entity's state or attribute works, such as a console, a
+This is a custom integration built into the app, so there is nothing to install in Home Assistant. It lets your own
+[Home Assistant](https://www.home-assistant.io/) server pass extra information to the app, for more precise checks than
+the picture alone allows: which input the TV shows, whether a console is on, or anything else you have a sensor for.
+
+You choose which sensors mean the camera is needed. It isn't tied to particular devices: any entity's state or attribute works, such as a console, a
 karaoke machine, a set-top box or the TV's current input.
 
 ```
@@ -140,7 +143,7 @@ What we ran into while building it, with measurements: [docs/findings.md](docs/f
 
 - The picture is only handled in memory. It isn't saved or sent anywhere, and the strip receives segment colours. Diagnostics in
   logcat and the app-specific log file include timestamps, performance, picture brightness, bar sizes,
-  Bluetooth signal strength and errors. Review excerpts before posting.
+  Bluetooth signal strength, the Home Assistant entity that asked for the camera, and errors. Review excerpts before posting.
 - Network access is used by two options, both off by default: the icon option reaches only the TV itself, and the Home
   Assistant option reaches only the server you enter. It reads the entities you choose and sends nothing about the picture.
 - The Home Assistant token is kept in the app's private storage and can do whatever its user can, so use a separate
