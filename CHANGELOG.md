@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Choose the brightness from more presets, or type any percentage from 1 to 100.
 - Optionally hand over to the camera when Home Assistant sensors you choose say so, such as a console being on.
 - Hand over to the camera on HDMI inputs even when the TV draws a small badge or icon on top.
 - Log what the app sees when it hands over, and when the picture it follows stops changing.

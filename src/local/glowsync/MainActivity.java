@@ -12,7 +12,7 @@ import android.text.InputType;
 import android.widget.*;
 
 public final class MainActivity extends Activity {
-    private static final int[] LEVELS = {50, 75, 100};
+    private static final int[] LEVELS = {10, 25, 50, 75, 100};
     private final Handler handler = new Handler(Looper.getMainLooper());
     private TextView output;
     private Button button, level, look, icon, smooth, home;
@@ -35,13 +35,7 @@ public final class MainActivity extends Activity {
         button = new Button(this);
         button.setOnClickListener(v -> press());
         level = new Button(this);
-        level.setOnClickListener(v -> {
-            int i = 0;
-            while (i < LEVELS.length - 1 && LEVELS[i] != SyncService.brightness) i++;
-            SyncService.brightness = LEVELS[(i + 1) % LEVELS.length];
-            SyncService.settings(this).edit().putInt("brightness", SyncService.brightness).apply();
-            show();
-        });
+        level.setOnClickListener(v -> chooseLevel());
         look = new Button(this);
         look.setOnClickListener(v -> {
             SyncService.look = (SyncService.look + 1) % SyncService.LOOKS.length;
@@ -100,6 +94,47 @@ public final class MainActivity extends Activity {
                 .create();
         dialog.show();
         dialog.getButton(AlertDialog.BUTTON_NEGATIVE).requestFocus();  // a stray OK press keeps the icon
+    }
+
+    private void chooseLevel() {
+        String[] names = new String[LEVELS.length + 1];
+        int now = LEVELS.length;  // anything else was typed in
+        for (int i = 0; i < LEVELS.length; i++) {
+            names[i] = LEVELS[i] + "%";
+            if (LEVELS[i] == SyncService.brightness) now = i;
+        }
+        names[LEVELS.length] = now == LEVELS.length ? "Other: " + SyncService.brightness + "%" : "Other...";
+        new AlertDialog.Builder(this).setTitle("Brightness").setNegativeButton("Cancel", null)
+                .setSingleChoiceItems(names, now, (d, which) -> {
+                    d.dismiss();
+                    if (which < LEVELS.length) setLevel(LEVELS[which]); else typeLevel();
+                }).show();
+    }
+
+    private void typeLevel() {
+        LinearLayout form = new LinearLayout(this);
+        form.setPadding(48, 16, 48, 0);
+        EditText percent = new EditText(this);
+        percent.setInputType(InputType.TYPE_CLASS_NUMBER);
+        percent.setHint("1 to 100, now " + SyncService.brightness);
+        form.addView(percent, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
+        AlertDialog dialog = new AlertDialog.Builder(this).setTitle("Brightness in percent").setView(form)
+                .setNegativeButton("Cancel", null).setPositiveButton("Save", null).create();
+        dialog.show();
+        dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
+            int value = Protocol.percent(percent.getText().toString());
+            if (value < 0) percent.setError("Enter a number from 1 to 100");
+            else {
+                setLevel(value);
+                dialog.dismiss();
+            }
+        });
+    }
+
+    private void setLevel(int percent) {
+        SyncService.brightness = percent;
+        SyncService.settings(this).edit().putInt("brightness", percent).apply();
+        show();
     }
 
     /** Asks for the Home Assistant details. The token is never shown again. */

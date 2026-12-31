@@ -35,6 +35,9 @@ public final class ProtocolTest {
         byte[] one = {0, 0, 0, 1};
         check(Arrays.equals(query, app.open(Protocol.join(one, Protocol.gcm(Cipher.ENCRYPT_MODE, key,
                 Protocol.join(stripIv, one), one, query)))), "app can read the strip");
+        if (Protocol.percent("1") != 1 || Protocol.percent(" 37 ") != 37 || Protocol.percent("100") != 100) throw new AssertionError("percentages");
+        for (String bad : new String[] {"", "0", "101", "-5", "7.5", "abc", "99999999999"})
+            if (Protocol.percent(bad) != -1) throw new AssertionError("not a percentage: " + bad);
         System.out.println("Protocol tests passed");
     }
 }
